@@ -195,7 +195,11 @@
             <div id="kadPengundiBiasa" class="kad-stat cursor-pointer rounded-2xl bg-white p-5 border border-slate-200 shadow-sm">
               <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Pengundi Biasa</div>
               <div id="statPengundiBiasa" class="text-3xl font-extrabold text-slate-900 mt-2">0</div>
-              <div id="statBiasaSelangorLuar" class="text-xs text-slate-500 mt-2">Selangor: 0 · Luar: 0</div>
+              <div id="statBiasaSelangorLuar" class="text-xs text-slate-500 mt-2 flex flex-wrap items-center gap-1.5">
+                <button type="button" id="klikBiasaSelangor" class="font-semibold text-emerald-700 underline hover:text-emerald-800">Selangor: 0</button>
+                <span>·</span>
+                <button type="button" id="klikBiasaLuar" class="font-semibold text-amber-700 underline hover:text-amber-800">Luar: 0</button>
+              </div>
             </div>
 
             <div id="kadSelangorLuar" class="kad-stat cursor-pointer rounded-2xl bg-white p-5 border border-slate-200 shadow-sm">
@@ -1335,13 +1339,14 @@
       const bekas = document.getElementById("laciKandunganSenarai");
       if (!latar || !bekas) return;
 
-      elTajuk.textContent = `${tajuk} (${senarai.length})`;
+      const senaraiBersih = Array.isArray(senarai) ? senarai : [];
+      elTajuk.textContent = `${tajuk} (${senaraiBersih.length})`;
       elSub.textContent = subTajuk;
 
-      if (senarai.length === 0) {
+      if (senaraiBersih.length === 0) {
         bekas.innerHTML = `<div class="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">Tiada rekod ditemui dalam kategori ini.</div>`;
       } else {
-        bekas.innerHTML = senarai.map(r => binaKadRekodHtml(r)).join("");
+        bekas.innerHTML = senaraiBersih.map(r => binaKadRekodHtml(r)).join("");
       }
 
       latar.classList.remove("hidden");
@@ -1361,14 +1366,14 @@
       bukaPanelLaci(`Senarai Ahli Kod ${k}`, `PDM: ${keadaan.pdmDipilih} · Kod Kategori: ${k}`, senaraiKod);
     }
 
-    function dapatRekodAsasDashboard() {
-      const q = keadaan.carianGlobal.trim().toLowerCase();
+    function dapatRekodAsasDashboard(abaikanCarian = false) {
+      const q = abaikanCarian ? "" : keadaan.carianGlobal.trim().toLowerCase();
       return keadaan.rekod.filter(r => {
         if (keadaan.pdmDipilih !== "SEMUA") {
           if (tandaTiada(r.pdm).toUpperCase() !== keadaan.pdmDipilih) return false;
         }
         if (q) {
-          const gabungan = `${r.nama} ${r.ic} ${r.telefon} ${r.alamat} ${r.pdm} ${r.cawangan} ${r.noAhli} ${r.kodKategori}`.toLowerCase();
+          const gabungan = `${r.nama} ${r.ic} ${r.telefon} ${r.alamat} ${r.pdm} ${r.cawangan} ${r.bahagian} ${r.noAhli} ${r.kodKategori}`.toLowerCase();
           if (!gabungan.includes(q)) return false;
         }
         return true;
@@ -1376,7 +1381,7 @@
     }
 
     function kemasKiniDashboard() {
-      const asasPdm = dapatRekodAsasDashboard();
+      const asasPdm = dapatRekodAsasDashboard(false);
       const ahliSenarai = asasPdm.filter(r => ialahAhli(r));
       const biasaSenarai = asasPdm.filter(r => !ialahAhli(r));
 
@@ -1426,7 +1431,14 @@
       document.getElementById("statAhliSelangorLuar").textContent = `Selangor: ${ahliDalamSel} · Luar: ${ahliLuarSel}`;
 
       document.getElementById("statPengundiBiasa").textContent = biasaSenarai.length;
-      document.getElementById("statBiasaSelangorLuar").textContent = `Selangor: ${biasaDalamSel} · Luar: ${biasaLuarSel}`;
+      const elBiasaPecahan = document.getElementById("statBiasaSelangorLuar");
+      if (elBiasaPecahan) {
+        elBiasaPecahan.innerHTML = `
+          <button type="button" id="klikBiasaSelangor" onclick="event.stopPropagation(); bukaPanelLaciBiasaTapis('SELANGOR')" class="font-semibold text-emerald-700 underline hover:text-emerald-800">Selangor: ${biasaDalamSel}</button>
+          <span>·</span>
+          <button type="button" id="klikBiasaLuar" onclick="event.stopPropagation(); bukaPanelLaciBiasaTapis('LUAR')" class="font-semibold text-amber-700 underline hover:text-amber-800">Luar: ${biasaLuarSel}</button>
+        `;
+      }
 
       document.getElementById("statSelangorLuar").textContent = `${dalamSelangorSenarai.length} / ${luarSelangorSenarai.length}`;
 
@@ -2134,8 +2146,35 @@
       document.getElementById("kadJumlahAhli")?.addEventListener("click", () => {
         bukaPanelLaci("Senarai Semua Ahli (Kod G / W / Y / P)", `PDM: ${keadaan.pdmDipilih}`, window._dashSenarai?.ahli || []);
       });
-      document.getElementById("kadPengundiBiasa")?.addEventListener("click", () => {
-        bukaPanelLaci("Senarai Pengundi Biasa", `PDM: ${keadaan.pdmDipilih}`, window._dashSenarai?.biasa || []);
+      window.bukaPanelLaciBiasaTapis = (modLokasi = "SEMUA") => {
+        keadaan.carianGlobal = "";
+        const inputCarianAtas = document.getElementById("carianPantasAtas");
+        if (inputCarianAtas) inputCarianAtas.value = "";
+        kemasKiniDashboard();
+
+        const senaraiBiasaSahaja = keadaan.rekod.filter(r => {
+          if (keadaan.pdmDipilih !== "SEMUA" && tandaTiada(r.pdm).toUpperCase() !== keadaan.pdmDipilih) {
+            return false;
+          }
+          if (ialahAhli(r)) return false;
+          if (modLokasi === "SELANGOR") return ialahRekodSelangor(r);
+          if (modLokasi === "LUAR") return !ialahRekodSelangor(r);
+          return true;
+        });
+
+        const labelLokasi =
+          modLokasi === "SELANGOR"
+            ? "Dalam Selangor Sahaja"
+            : modLokasi === "LUAR"
+            ? "Luar Selangor Sahaja"
+            : "Pengundi Biasa Sahaja";
+
+        bukaPanelLaci("Senarai Pengundi Biasa", `PDM: ${keadaan.pdmDipilih} · ${labelLokasi}`, senaraiBiasaSahaja);
+      };
+
+      document.getElementById("kadPengundiBiasa")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        window.bukaPanelLaciBiasaTapis("SEMUA");
       });
       document.getElementById("kadSelangorLuar")?.addEventListener("click", () => {
         bukaPanelLaci("Rekod Dalam Selangor", `PDM: ${keadaan.pdmDipilih}`, window._dashSenarai?.dalamSel || []);
