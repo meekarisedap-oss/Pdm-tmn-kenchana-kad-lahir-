@@ -1,64 +1,320 @@
-<!-- ... existing code ... -->
-    <div id="bekasToast" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <!-- Tetapan responsif supaya paparan kemas di telefon pintar, tablet, dan komputer -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Rekod Komuniti — PDM Taman Kenchana</title>
 
-    <!-- ===================================================================== -->
-    <!-- KONFIGURASI FIREBASE (ISI KUNCI PROJEK FIREBASE ANDA DI SINI)       -->
-    <!-- ===================================================================== -->
-    <script>
-      // Gantikan nilai di bawah dengan konfigurasi sebenar dari Firebase Console
-      // (Project settings -> Your apps -> SDK setup and configuration -> Config)
-      window.FIREBASE_CONFIG_MANUAL = {
-        apiKey: "AIzaSyCV70VfdXZMv7NQKgf_ztA8r0m-n01mW5w",
-        authDomain: "pdm-tmn-kenchana-kad-lahir.firebaseapp.com",
-        projectId: "pdm-tmn-kenchana-kad-lahir",
-        storageBucket: "pdm-tmn-kenchana-kad-lahir.firebasestorage.app",
-        messagingSenderId: "1022106531352",
-        appId: "1:1022106531352:web:cf7febdce7023baecff56d"
-      };
-    </script>
+  <!-- Memuatkan Tailwind CSS untuk reka bentuk moden dan responsif -->
+  <script src="https://cdn.tailwindcss.com"></script>
 
-    <!-- ===================================================================== -->
-    <!-- SKRIP UTAMA APLIKASI                                                  -->
-    <!-- ===================================================================== -->
-    <script type="module">
-      import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-      import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-      import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+  <!-- Memuatkan fon Inter dari Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-      let fbApp = null;
-      let fbAuth = null;
-      let fbDb = null;
-      let fbUser = null;
-      let fbAktif = false;
-      let nyahSegerakAwan = false;
+  <style>
+    body {
+      font-family: "Inter", sans-serif;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+  <!-- ===================================================================== -->
+  <!-- KONFIGURASI FIREBASE (SUDAH DIISI MENGIKUT PROJEK ANDA)              -->
+  <!-- ===================================================================== -->
+  <script>
+    // Konfigurasi projek Firebase anda
+    window.FIREBASE_CONFIG_MANUAL = {
+      apiKey: "AIzaSyCV70VfdXZMv7NQKgf_ztA8r0m-n01mW5w",
+      authDomain: "pdm-tmn-kenchana-kad-lahir.firebaseapp.com",
+      projectId: "pdm-tmn-kenchana-kad-lahir",
+      storageBucket: "pdm-tmn-kenchana-kad-lahir.firebasestorage.app",
+      messagingSenderId: "1022106531352",
+      appId: "1:1022106531352:web:cf7febdce7023baecff56d"
+    };
+  </script>
 
-      const appId = typeof __app_id !== "undefined" && __app_id
-        ? __app_id
-        : (window.FIREBASE_CONFIG_MANUAL?.projectId || "sistem-rekod-komuniti");
+  <!-- Bekas notifikasi terapung (pengganti alert) -->
+  <div id="bekasToast" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
 
-      function dapatKonfigurasiFirebase() {
-        try {
-          if (typeof __firebase_config !== "undefined" && __firebase_config) {
-            return typeof __firebase_config === "string"
-              ? JSON.parse(__firebase_config)
-              : __firebase_config;
-          }
-        } catch (e) {}
+  <!-- Bar Atas / Header Aplikasi -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <div class="inline-flex items-center gap-2 rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1 text-xs font-semibold text-indigo-700">
+          <span>PDM Taman Kenchana</span>
+          <span>•</span>
+          <span>Rekod &amp; Kad Lahir</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
+          Sistem Rekod Komuniti
+        </h1>
+      </div>
 
-        const cfg = window.FIREBASE_CONFIG_MANUAL;
-        if (cfg && cfg.apiKey && cfg.projectId && cfg.appId) {
-          return cfg;
-        }
-        return null;
+      <!-- Status simpanan lokal & awan Firebase -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span
+          id="statusAutoSimpan"
+          class="rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1.5 text-xs font-semibold text-indigo-700"
+        >
+          Menyemak sambungan...
+        </span>
+        <button
+          type="button"
+          id="btnSegerakManual"
+          class="rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs font-semibold px-3.5 py-2 shadow-sm transition cursor-pointer"
+        >
+          Segerak ke Awan
+        </button>
+        <button
+          type="button"
+          id="btnEksportCsv"
+          class="rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs font-semibold px-3.5 py-2 shadow-sm transition cursor-pointer"
+        >
+          Eksport CSV
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Kandungan Utama -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Kad Ringkasan Statistik -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Jumlah Rekod</p>
+        <p id="kiraJumlahRekod" class="text-3xl font-extrabold text-slate-900 mt-1">0</p>
+        <p class="text-xs text-slate-500 mt-1">Semua entri berdaftar</p>
+      </div>
+
+      <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Selesai / Lengkap</p>
+        <p id="kiraSelesai" class="text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+        <p class="text-xs text-slate-500 mt-1">Rekod berstatus selesai</p>
+      </div>
+
+      <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Dalam Proses</p>
+        <p id="kiraProses" class="text-3xl font-extrabold text-amber-600 mt-1">0</p>
+        <p class="text-xs text-slate-500 mt-1">Menunggu tindakan lanjut</p>
+      </div>
+    </section>
+
+    <!-- Susun Atur Dua Kolum: Borang Tambah/Edit & Senarai Rekod -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Borang Rekod -->
+      <div class="lg:col-span-5 rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="tajukBorang" class="text-lg font-bold text-slate-900">Tambah Rekod Baharu</h2>
+          <button
+            type="button"
+            id="btnBatalEdit"
+            class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 underline cursor-pointer"
+          >
+            Batal Edit
+          </button>
+        </div>
+
+        <form id="borangRekod" class="space-y-4" novalidate>
+          <input type="hidden" id="medanIdEdit" value="" />
+
+          <div>
+            <label for="medanNama" class="block text-sm font-semibold text-slate-700 mb-1">
+              Nama Penuh / Individu <span class="text-rose-600">*</span>
+            </label>
+            <input
+              type="text"
+              id="medanNama"
+              placeholder="Contoh: Ahmad bin Ali"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              required
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="medanKategori" class="block text-sm font-semibold text-slate-700 mb-1">
+                Jenis Urusan
+              </label>
+              <select
+                id="medanKategori"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="Kad Lahir">Kad Lahir</option>
+                <option value="Pendaftaran OKU">Pendaftaran OKU</option>
+                <option value="Bantuan / Kebajikan">Bantuan / Kebajikan</option>
+                <option value="Lain-lain">Lain-lain</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="medanStatus" class="block text-sm font-semibold text-slate-700 mb-1">
+                Status
+              </label>
+              <select
+                id="medanStatus"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="Dalam Proses">Dalam Proses</option>
+                <option value="Selesai">Selesai</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="medanTarikh" class="block text-sm font-semibold text-slate-700 mb-1">
+              Tarikh Rekod
+            </label>
+            <input
+              type="date"
+              id="medanTarikh"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label for="medanCatatan" class="block text-sm font-semibold text-slate-700 mb-1">
+              Catatan / No. Rujukan
+            </label>
+            <textarea
+              id="medanCatatan"
+              rows="3"
+              placeholder="Maklumat tambahan, no. telefon penjaga, atau catatan ringkas..."
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            ></textarea>
+          </div>
+
+          <button
+            type="submit"
+            id="btnSimpanRekod"
+            class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold py-2.5 px-4 text-sm shadow-sm transition cursor-pointer"
+          >
+            Simpan Rekod
+          </button>
+        </form>
+      </div>
+
+      <!-- Senarai & Carian Rekod -->
+      <div class="lg:col-span-7 rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <h2 class="text-lg font-bold text-slate-900">Senarai Rekod Tersimpan</h2>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input
+              type="search"
+              id="medanCarian"
+              placeholder="Cari nama atau catatan..."
+              class="rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <select
+              id="penapisStatus"
+              class="rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="SEMUA">Semua Status</option>
+              <option value="Dalam Proses">Dalam Proses</option>
+              <option value="Selesai">Selesai</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="senaraiRekod" class="space-y-3"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Skrip Logik Aplikasi & Integrasi Firebase Firestore -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const KUNCI_LOKAL = "rekod_komuniti_pdm_kenchana_v1";
+
+    // Keadaan utama aplikasi dalam memori
+    const keadaan = {
+      rekod: [],
+      dikemasKini: null
+    };
+    window.keadaan = keadaan;
+
+    let fbDb = null;
+    let fbUser = null;
+    let fbAktif = false;
+    let sekatSegerak = false;
+
+    const appId = window.FIREBASE_CONFIG_MANUAL?.projectId || "pdm-tmn-kenchana-kad-lahir";
+
+    /**
+     * Memaparkan mesej notifikasi sementara di sudut skrin.
+     */
+    function tunjukToast(mesej, jenis = "info") {
+      try {
+        const bekas = document.getElementById("bekasToast");
+        if (!bekas) return;
+
+        const warna =
+          jenis === "success"
+            ? "bg-emerald-600 text-white"
+            : jenis === "error"
+            ? "bg-rose-600 text-white"
+            : "bg-slate-900 text-white";
+
+        const kad = document.createElement("div");
+        kad.className = `rounded-xl px-4 py-3 text-xs sm:text-sm font-semibold shadow-lg transition ${warna}`;
+        kad.textContent = mesej;
+        bekas.appendChild(kad);
+
+        setTimeout(() => {
+          kad.remove();
+        }, 3200);
+      } catch (e) {
+        // Abaikan ralat kecil UI
       }
+    }
+    window.tunjukToast = tunjukToast;
 
-      function kemasKiniStatusAwan(teks, jenis = "info") {
+    /**
+     * Mengelakkan serangan XSS apabila memaparkan teks pengguna ke HTML.
+     */
+    function escHtml(teks) {
+      return String(teks ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    /**
+     * Menyeragamkan struktur setiap rekod supaya konsisten.
+     */
+    function normalisasiRekod(item, indeks = 0) {
+      const tarikhHariIni = new Date().toISOString().slice(0, 10);
+      return {
+        id: String(item?.id || `rek_${Date.now()}_${indeks}`),
+        nama: String(item?.nama || "").trim(),
+        kategori: String(item?.kategori || "Kad Lahir"),
+        status: item?.status === "Selesai" ? "Selesai" : "Dalam Proses",
+        tarikh: String(item?.tarikh || tarikhHariIni),
+        catatan: String(item?.catatan || "")
+      };
+    }
+
+    /**
+     * Mengemas kini lencana status simpanan dan sambungan awan di header.
+     */
+    function kemasKiniStatus(teksAwan, jenis = "info") {
+      try {
         const el = document.getElementById("statusAutoSimpan");
         if (!el) return;
-        const sediaAda = el.textContent || "";
-        const bahagianMasa = sediaAda.includes("|") ? sediaAda.split("|")[1].trim() : "";
-        const labelAwan = bahagianMasa ? `${teks} | ${bahagianMasa}` : teks;
-        el.textContent = labelAwan;
+        const masa = new Date().toLocaleTimeString("ms-MY", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+        el.textContent = `${teksAwan} | ${masa}`;
+
         if (jenis === "online") {
           el.className = "rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs font-semibold text-emerald-700";
         } else if (jenis === "error") {
@@ -66,204 +322,435 @@
         } else {
           el.className = "rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1.5 text-xs font-semibold text-indigo-700";
         }
-      }
+      } catch (e) {}
+    }
 
-      function dapatDokumenUtamaFirestore() {
-        if (!fbDb || !fbUser) return null;
-        return doc(fbDb, "artifacts", appId, "public", "data", "rekod_komuniti_utama", "utama");
-      }
-
-      function dapatKeadaanGlobal() {
-        if (typeof window !== "undefined" && window.keadaan) {
-          return window.keadaan;
-        }
-        try {
-          if (typeof keadaan !== "undefined") {
-            return keadaan;
-          }
-        } catch (e) {}
-        return null;
-      }
-
-      function kemasKiniUiGlobal() {
-        if (typeof window !== "undefined" && typeof window.kemasKiniSemua === "function") {
-          window.kemasKiniSemua();
-          return;
-        }
-        try {
-          if (typeof kemasKiniSemua === "function") {
-            kemasKiniSemua();
-          }
-        } catch (e) {}
-      }
-
-      function normRekodGlobal(r, idx) {
-        if (typeof window !== "undefined" && typeof window.normalisasiRekod === "function") {
-          return window.normalisasiRekod(r, idx);
-        }
-        try {
-          if (typeof normalisasiRekod === "function") {
-            return normalisasiRekod(r, idx);
-          }
-        } catch (e) {}
-        return r;
-      }
-
-      window.simpanKeFirebaseAwan = async function simpanKeFirebaseAwan(senyap = true) {
-        if (!fbAktif || nyahSegerakAwan) return false;
-        const rujukanDoc = dapatDokumenUtamaFirestore();
-        const keadaanSemasa = dapatKeadaanGlobal();
-        if (!rujukanDoc || !fbUser || !keadaanSemasa) return false;
-
-        try {
-          kemasKiniStatusAwan("Awan: Menyimpan...", "info");
-          await setDoc(
-            rujukanDoc,
-            {
-              rekod: keadaanSemasa.rekod || [],
-              log: keadaanSemasa.log || [],
-              pdmDipilih: keadaanSemasa.pdmDipilih || "SEMUA",
-              bulanKalendar: keadaanSemasa.bulanKalendar || (new Date().getMonth() + 1),
-              dikemasKiniOleh: keadaanSemasa.peranan || "ADMIN",
-              uidPengguna: fbUser.uid,
-              dikemasKiniPada: new Date().toISOString()
-            },
-            { merge: true }
-          );
-          kemasKiniStatusAwan("Awan: Tersimpan", "online");
-          if (!senyap && typeof window.tunjukToast === "function") {
-            window.tunjukToast("Data berjaya disimpan ke Firebase Firestore.", "success");
-          }
-          return true;
-        } catch (err) {
-          kemasKiniStatusAwan("Awan: Ralat Simpan", "error");
-          if (!senyap && typeof window.tunjukToast === "function") {
-            window.tunjukToast("Gagal menyimpan ke Firebase: semak peraturan Firestore.", "error");
-          }
-          return false;
-        }
-      };
-
-      function dengarPerubahanFirestore() {
-        const rujukanDoc = dapatDokumenUtamaFirestore();
-        if (!rujukanDoc || !fbUser) return;
-
-        onSnapshot(
-          rujukanDoc,
-          (snap) => {
-            const keadaanSemasa = dapatKeadaanGlobal();
-            if (!snap.exists()) {
-              if (keadaanSemasa && Array.isArray(keadaanSemasa.rekod) && keadaanSemasa.rekod.length > 0) {
-                window.simpanKeFirebaseAwan(true);
-              }
-              kemasKiniStatusAwan("Awan: Terhubung", "online");
-              return;
-            }
-
-            const data = snap.data() || {};
-            if (Array.isArray(data.rekod) && data.rekod.length > 0 && keadaanSemasa) {
-              nyahSegerakAwan = true;
-              keadaanSemasa.rekod = data.rekod.map((r, idx) => normRekodGlobal(r, idx));
-              if (Array.isArray(data.log)) {
-                keadaanSemasa.log = data.log;
-              }
-              if (data.pdmDipilih) {
-                keadaanSemasa.pdmDipilih = data.pdmDipilih;
-              }
-              if (data.bulanKalendar) {
-                keadaanSemasa.bulanKalendar = Number(data.bulanKalendar) || keadaanSemasa.bulanKalendar;
-              }
-              try {
-                if (typeof KUNCI_STORAGE !== "undefined") {
-                  localStorage.setItem(
-                    KUNCI_STORAGE,
-                    JSON.stringify({
-                      rekod: keadaanSemasa.rekod,
-                      log: keadaanSemasa.log,
-                      pdmDipilih: keadaanSemasa.pdmDipilih,
-                      bulanKalendar: keadaanSemasa.bulanKalendar,
-                      dikemasKini: new Date().toISOString()
-                    })
-                  );
-                }
-              } catch (e) {}
-              kemasKiniUiGlobal();
-              nyahSegerakAwan = false;
-            }
-            kemasKiniStatusAwan("Awan: Segerak", "online");
-          },
-          () => {
-            kemasKiniStatusAwan("Awan: Akses Terhad", "error");
-          }
+    /**
+     * Menyimpan data ke localStorage pelayar.
+     */
+    function simpanKeLokal() {
+      try {
+        localStorage.setItem(
+          KUNCI_LOKAL,
+          JSON.stringify({
+            rekod: keadaan.rekod,
+            dikemasKini: new Date().toISOString()
+          })
         );
+        return true;
+      } catch (e) {
+        return false;
       }
+    }
 
-      async function mulakanFirebase() {
-        const cfg = dapatKonfigurasiFirebase();
-        if (!cfg) {
-          kemasKiniStatusAwan("Lokal Sahaja (Belum Isi Config)", "info");
+    /**
+     * Memuatkan data awal daripada localStorage.
+     */
+    function muatDariLokal() {
+      try {
+        const mentah = localStorage.getItem(KUNCI_LOKAL);
+        if (!mentah) return;
+        const parsed = JSON.parse(mentah);
+        if (Array.isArray(parsed?.rekod)) {
+          keadaan.rekod = parsed.rekod.map((r, i) => normalisasiRekod(r, i));
+        }
+      } catch (e) {
+        keadaan.rekod = [];
+      }
+    }
+
+    /**
+     * Mengemas kini kad statistik dan senarai rekod pada skrin.
+     */
+    function kemasKiniPaparan() {
+      try {
+        const jumlah = keadaan.rekod.length;
+        const selesai = keadaan.rekod.filter((r) => r.status === "Selesai").length;
+        const proses = jumlah - selesai;
+
+        const elJumlah = document.getElementById("kiraJumlahRekod");
+        const elSelesai = document.getElementById("kiraSelesai");
+        const elProses = document.getElementById("kiraProses");
+        if (elJumlah) elJumlah.textContent = String(jumlah);
+        if (elSelesai) elSelesai.textContent = String(selesai);
+        if (elProses) elProses.textContent = String(proses);
+
+        const kataCarian = (document.getElementById("medanCarian")?.value || "").trim().toLowerCase();
+        const statusDipilih = document.getElementById("penapisStatus")?.value || "SEMUA";
+
+        const tapisan = keadaan.rekod.filter((r) => {
+          const padanStatus = statusDipilih === "SEMUA" || r.status === statusDipilih;
+          const padanTeks =
+            !kataCarian ||
+            r.nama.toLowerCase().includes(kataCarian) ||
+            r.kategori.toLowerCase().includes(kataCarian) ||
+            r.catatan.toLowerCase().includes(kataCarian);
+          return padanStatus && padanTeks;
+        });
+
+        const bekas = document.getElementById("senaraiRekod");
+        if (!bekas) return;
+
+        if (tapisan.length === 0) {
+          bekas.innerHTML = `
+            <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+              <p class="text-sm font-semibold text-slate-600">Tiada rekod ditemui.</p>
+              <p class="text-xs text-slate-500 mt-1">Gunakan borang di sebelah kiri untuk menambah rekod baharu.</p>
+            </div>
+          `;
           return;
         }
 
-        try {
-          fbApp = initializeApp(cfg);
-          fbAuth = getAuth(fbApp);
-          fbDb = getFirestore(fbApp);
+        bekas.innerHTML = tapisan
+          .map((r) => {
+            const lencanaStatus =
+              r.status === "Selesai"
+                ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+                : "bg-amber-100 text-amber-800 border-amber-200";
 
-          if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-            await signInWithCustomToken(fbAuth, __initial_auth_token);
-          } else {
-            await signInAnonymously(fbAuth);
+            return `
+              <div class="rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white p-4 transition shadow-2xs">
+                <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                  <div class="space-y-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h3 class="text-sm sm:text-base font-bold text-slate-900 break-words">${escHtml(r.nama)}</h3>
+                      <span class="rounded-full border px-2.5 py-0.5 text-xs font-semibold ${lencanaStatus}">
+                        ${escHtml(r.status)}
+                      </span>
+                      <span class="rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                        ${escHtml(r.kategori)}
+                      </span>
+                    </div>
+                    <p class="text-xs text-slate-500">Tarikh: ${escHtml(r.tarikh)}</p>
+                    ${
+                      r.catatan
+                        ? `<p class="text-xs sm:text-sm text-slate-700 mt-1.5 whitespace-pre-line break-words">${escHtml(r.catatan)}</p>`
+                        : ""
+                    }
+                  </div>
+
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      data-aksi="edit"
+                      data-id="${escHtml(r.id)}"
+                      class="rounded-lg border border-slate-300 bg-white hover:bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition cursor-pointer"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      data-aksi="padam"
+                      data-id="${escHtml(r.id)}"
+                      class="rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 text-xs font-semibold text-rose-700 transition cursor-pointer"
+                    >
+                      Padam
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      } catch (e) {
+        tunjukToast("Ralat mengemas kini senarai rekod.", "error");
+      }
+    }
+
+    /**
+     * Mengosongkan borang dan menukarnya kembali ke mod Tambah Rekod Baharu.
+     */
+    function setSemulaBorang() {
+      const borang = document.getElementById("borangRekod");
+      if (borang) borang.reset();
+
+      const idEdit = document.getElementById("medanIdEdit");
+      const tarikh = document.getElementById("medanTarikh");
+      const tajuk = document.getElementById("tajukBorang");
+      const btnSimpan = document.getElementById("btnSimpanRekod");
+      const btnBatal = document.getElementById("btnBatalEdit");
+
+      if (idEdit) idEdit.value = "";
+      if (tarikh) tarikh.value = new Date().toISOString().slice(0, 10);
+      if (tajuk) tajuk.textContent = "Tambah Rekod Baharu";
+      if (btnSimpan) btnSimpan.textContent = "Simpan Rekod";
+      if (btnBatal) btnBatal.classList.add("hidden");
+    }
+
+    /**
+     * Mengisi borang dengan data rekod yang ingin diedit.
+     */
+    function mulaEditRekod(id) {
+      const sasaran = keadaan.rekod.find((r) => r.id === id);
+      if (!sasaran) return;
+
+      document.getElementById("medanIdEdit").value = sasaran.id;
+      document.getElementById("medanNama").value = sasaran.nama;
+      document.getElementById("medanKategori").value = sasaran.kategori;
+      document.getElementById("medanStatus").value = sasaran.status;
+      document.getElementById("medanTarikh").value = sasaran.tarikh;
+      document.getElementById("medanCatatan").value = sasaran.catatan;
+
+      document.getElementById("tajukBorang").textContent = "Kemaskini Rekod";
+      document.getElementById("btnSimpanRekod").textContent = "Kemaskini Rekod";
+      document.getElementById("btnBatalEdit").classList.remove("hidden");
+      document.getElementById("medanNama").focus();
+    }
+
+    /**
+     * Memadamkan rekod berdasarkan ID.
+     */
+    async function padamRekod(id) {
+      keadaan.rekod = keadaan.rekod.filter((r) => r.id !== id);
+      simpanKeLokal();
+      kemasKiniPaparan();
+      tunjukToast("Rekod dipadamkan.", "info");
+      await simpanKeFirestore(true);
+    }
+
+    /**
+     * Mengeksport semua rekod ke fail CSV untuk muat turun.
+     */
+    function eksportKeCsv() {
+      try {
+        if (keadaan.rekod.length === 0) {
+          tunjukToast("Tiada rekod untuk dieksport.", "info");
+          return;
+        }
+
+        const tajukKolum = ["ID", "Nama", "Jenis Urusan", "Status", "Tarikh", "Catatan"];
+        const barisCsv = [
+          tajukKolum.join(","),
+          ...keadaan.rekod.map((r) =>
+            [r.id, r.nama, r.kategori, r.status, r.tarikh, r.catatan]
+              .map((nilai) => `"${String(nilai ?? "").replace(/"/g, '""')}"`)
+              .join(",")
+          )
+        ].join("\n");
+
+        const blob = new Blob(["\uFEFF" + barisCsv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const pautan = document.createElement("a");
+        pautan.href = url;
+        pautan.download = `rekod-komuniti-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(pautan);
+        pautan.click();
+        document.body.removeChild(pautan);
+        URL.revokeObjectURL(url);
+        tunjukToast("Fail CSV berjaya dimuat turun.", "success");
+      } catch (e) {
+        tunjukToast("Gagal mengeksport CSV.", "error");
+      }
+    }
+
+    /**
+     * Mendapatkan rujukan dokumen utama di Firestore mengikut laluan yang dibenarkan.
+     */
+    function dapatRujukanDokumen() {
+      if (!fbDb || !fbUser) return null;
+      return doc(fbDb, "artifacts", appId, "public", "data", "rekod_komuniti_utama", "utama");
+    }
+
+    /**
+     * Menyimpan keadaan rekod ke Firebase Cloud Firestore.
+     */
+    async function simpanKeFirestore(senyap = true) {
+      if (sekatSegerak) return false;
+      const rujukan = dapatRujukanDokumen();
+      if (!fbAktif || !rujukan || !fbUser) return false;
+
+      try {
+        kemasKiniStatus("Awan: Menyimpan...", "info");
+        await setDoc(
+          rujukan,
+          {
+            rekod: keadaan.rekod,
+            uidPengguna: fbUser.uid,
+            dikemasKiniPada: new Date().toISOString()
+          },
+          { merge: true }
+        );
+        kemasKiniStatus("Awan: Tersimpan", "online");
+        if (!senyap) {
+          tunjukToast("Data berjaya disegerakkan ke Firebase Firestore.", "success");
+        }
+        return true;
+      } catch (e) {
+        kemasKiniStatus("Awan: Ralat Simpan", "error");
+        if (!senyap) {
+          tunjukToast("Gagal menyimpan ke Firebase. Semak Firestore Rules.", "error");
+        }
+        return false;
+      }
+    }
+
+    /**
+     * Mendengar perubahan data secara langsung (realtime) daripada Firestore.
+     */
+    function dengarPerubahanAwan() {
+      const rujukan = dapatRujukanDokumen();
+      if (!rujukan || !fbUser) return;
+
+      onSnapshot(
+        rujukan,
+        (snap) => {
+          if (!snap.exists()) {
+            if (keadaan.rekod.length > 0) {
+              simpanKeFirestore(true);
+            }
+            kemasKiniStatus("Awan: Terhubung", "online");
+            return;
           }
 
-          onAuthStateChanged(fbAuth, async (user) => {
-            if (!user) return;
-            fbUser = user;
-            fbAktif = true;
+          const data = snap.data() || {};
+          if (Array.isArray(data.rekod)) {
+            sekatSegerak = true;
+            keadaan.rekod = data.rekod.map((r, i) => normalisasiRekod(r, i));
+            simpanKeLokal();
+            kemasKiniPaparan();
+            sekatSegerak = false;
+          }
+          kemasKiniStatus("Awan: Segerak", "online");
+        },
+        () => {
+          kemasKiniStatus("Awan: Akses Terhad", "error");
+        }
+      );
+    }
 
-            try {
-              const rujukanDoc = dapatDokumenUtamaFirestore();
-              const snap = await getDoc(rujukanDoc);
-              const keadaanSemasa = dapatKeadaanGlobal();
-              if (snap.exists()) {
-                const data = snap.data() || {};
-                if (Array.isArray(data.rekod) && data.rekod.length > 0 && keadaanSemasa) {
-                  keadaanSemasa.rekod = data.rekod.map((r, idx) => normRekodGlobal(r, idx));
-                  if (Array.isArray(data.log)) keadaanSemasa.log = data.log;
-                  if (data.pdmDipilih) keadaanSemasa.pdmDipilih = data.pdmDipilih;
-                  if (data.bulanKalendar) keadaanSemasa.bulanKalendar = Number(data.bulanKalendar) || keadaanSemasa.bulanKalendar;
-                  kemasKiniUiGlobal();
-                }
-              } else if (keadaanSemasa && Array.isArray(keadaanSemasa.rekod) && keadaanSemasa.rekod.length > 0) {
-                await window.simpanKeFirebaseAwan(true);
+    /**
+     * Memulakan sambungan Firebase Authentication (Anonymous) dan Firestore.
+     */
+    async function mulakanFirebase() {
+      const cfg = window.FIREBASE_CONFIG_MANUAL;
+      if (!cfg || !cfg.apiKey || !cfg.projectId || !cfg.appId) {
+        kemasKiniStatus("Lokal Sahaja", "info");
+        return;
+      }
+
+      try {
+        const app = initializeApp(cfg);
+        const auth = getAuth(app);
+        fbDb = getFirestore(app);
+
+        kemasKiniStatus("Awan: Menyambung...", "info");
+        await signInAnonymously(auth);
+
+        onAuthStateChanged(auth, async (user) => {
+          if (!user) return;
+          fbUser = user;
+          fbAktif = true;
+
+          try {
+            const rujukan = dapatRujukanDokumen();
+            const snap = await getDoc(rujukan);
+            if (snap.exists()) {
+              const data = snap.data() || {};
+              if (Array.isArray(data.rekod) && data.rekod.length > 0) {
+                sekatSegerak = true;
+                keadaan.rekod = data.rekod.map((r, i) => normalisasiRekod(r, i));
+                simpanKeLokal();
+                kemasKiniPaparan();
+                sekatSegerak = false;
               }
-            } catch (e) {}
+            } else if (keadaan.rekod.length > 0) {
+              await simpanKeFirestore(true);
+            }
+          } catch (e) {
+            // Teruskan ke pendengar perubahan
+          }
 
-            dengarPerubahanFirestore();
-          });
-        } catch (err) {
-          fbAktif = false;
-          kemasKiniStatusAwan("Awan: Gagal Sambung", "error");
-        }
+          dengarPerubahanAwan();
+        });
+      } catch (e) {
+        fbAktif = false;
+        kemasKiniStatus("Awan: Gagal Sambung", "error");
+      }
+    }
+
+    /**
+     * Mendaftarkan semua event listener borang, carian, dan butang.
+     */
+    function pasangEvent() {
+      const borang = document.getElementById("borangRekod");
+      if (borang) {
+        borang.addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const idEdit = document.getElementById("medanIdEdit").value.trim();
+          const nama = document.getElementById("medanNama").value.trim();
+          const kategori = document.getElementById("medanKategori").value;
+          const status = document.getElementById("medanStatus").value;
+          const tarikh = document.getElementById("medanTarikh").value || new Date().toISOString().slice(0, 10);
+          const catatan = document.getElementById("medanCatatan").value.trim();
+
+          if (!nama) {
+            tunjukToast("Sila masukkan nama penuh terlebih dahulu.", "error");
+            document.getElementById("medanNama").focus();
+            return;
+          }
+
+          if (idEdit) {
+            keadaan.rekod = keadaan.rekod.map((r) =>
+              r.id === idEdit
+                ? normalisasiRekod({ id: idEdit, nama, kategori, status, tarikh, catatan })
+                : r
+            );
+            tunjukToast("Rekod berjaya dikemaskini.", "success");
+          } else {
+            const rekodBaru = normalisasiRekod({
+              id: `rek_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              nama,
+              kategori,
+              status,
+              tarikh,
+              catatan
+            });
+            keadaan.rekod.unshift(rekodBaru);
+            tunjukToast("Rekod baharu berjaya disimpan.", "success");
+          }
+
+          simpanKeLokal();
+          kemasKiniPaparan();
+          setSemulaBorang();
+          await simpanKeFirestore(true);
+        });
       }
 
-      const simpanAsal = window.simpanKeLocalStorage;
-      window.simpanKeLocalStorage = function simpanDenganAwan(senyap = true) {
-        const ok = typeof simpanAsal === "function" ? simpanAsal(senyap) : true;
-        if (!nyahSegerakAwan && fbAktif && fbUser) {
-          window.simpanKeFirebaseAwan(true);
+      document.getElementById("btnBatalEdit")?.addEventListener("click", setSemulaBorang);
+      document.getElementById("medanCarian")?.addEventListener("input", kemasKiniPaparan);
+      document.getElementById("penapisStatus")?.addEventListener("change", kemasKiniPaparan);
+      document.getElementById("btnEksportCsv")?.addEventListener("click", eksportKeCsv);
+
+      document.getElementById("btnSegerakManual")?.addEventListener("click", async () => {
+        simpanKeLokal();
+        const berjaya = await simpanKeFirestore(false);
+        if (!berjaya && !fbAktif) {
+          tunjukToast("Disimpan secara lokal. Sambungan awan sedang aktif/menyambung.", "info");
         }
-        return ok;
-      };
+      });
 
-      if (document.readyState === "loading") {
-        window.addEventListener("DOMContentLoaded", mulakanFirebase, { once: true });
-      } else {
-        mulakanFirebase();
-      }
-    </script>
+      document.getElementById("senaraiRekod")?.addEventListener("click", (e) => {
+        const butang = e.target.closest("button[data-aksi]");
+        if (!butang) return;
+        const aksi = butang.getAttribute("data-aksi");
+        const id = butang.getAttribute("data-id");
+        if (!id) return;
 
-    <!-- ===================================================================== -->
-    <!-- SKRIP UTAMA APLIKASI                                                  -->
-    <!-- ===================================================================== -->
-<!-- ... existing code ... -->
+        if (aksi === "edit") {
+          mulaEditRekod(id);
+        } else if (aksi === "padam") {
+          padamRekod(id);
+        }
+      });
+    }
+
+    // Permulaan aplikasi apabila DOM sedia
+    muatDariLokal();
+    setSemulaBorang();
+    pasangEvent();
+    kemasKiniPaparan();
+    mulakanFirebase();
+  </script>
+</body>
+</html>
