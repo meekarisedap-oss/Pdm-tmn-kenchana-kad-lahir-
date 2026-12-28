@@ -684,6 +684,47 @@ const FIREBASE_CONFIG = {
  let sedangTerimaFirestore = false;
 
  function mulaFirebase() {
+  if (typeof firebase === "undefined") return null;
+  if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+  dbFirestore = firebase.firestore();
+  return dbFirestore;
+}
+
+async function segerakKeFirestore() {
+  const modReadOnly = (typeof ialahModAhliReadOnly === "function") ? ialahModAhliReadOnly() : false;
+  if (!dbFirestore || sedangTerimaFirestore || modReadOnly) return;
+  try {
+    const senarai = Array.isArray(keadaan?.rekod) ? keadaan.rekod : [];
+    const namaKoleksi = (typeof KOLEKSI_REKOD !== "undefined") ? KOLEKSI_REKOD : "rekod_komuniti";
+    for (let i = 0; i < senarai.length; i += 400) {
+      const batch = dbFirestore.batch();
+      senarai.slice(i, i + 400).forEach((r) => {
+        const ref = dbFirestore.collection(namaKoleksi).doc(String(r.id));
+        batch.set(ref, { ...r, dikemasKini: new Date().toISOString() }, { merge: true });
+      });
+      await batch.commit();
+    }
+  } catch (err) {
+    console.error("Ralat sync Firestore:", err);
+  }
+}
+  const modReadOnly = (typeof ialahModAhliReadOnly === "function") ? ialahModAhliReadOnly() : false;
+  if (!dbFirestore || sedangTerimaFirestore || modReadOnly) return;
+  try {
+    const senarai = Array.isArray(keadaan?.rekod) ? keadaan.rekod : [];
+    const namaKoleksi = (typeof KOLEKSI_REKOD !== "undefined") ? KOLEKSI_REKOD : "rekod_komuniti";
+    for (let i = 0; i < senarai.length; i += 400) {
+      const batch = dbFirestore.batch();
+      senarai.slice(i, i + 400).forEach((r) => {
+        const ref = dbFirestore.collection(namaKoleksi).doc(String(r.id));
+        batch.set(ref, { ...r, dikemasKini: new Date().toISOString() }, { merge: true });
+      });
+      await batch.commit();
+    }
+  } catch (err) {
+    console.error("Ralat sync Firestore:", err);
+  }
+}
    if (typeof firebase === "undefined") return false;
    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
    dbFirestore = firebase.firestore();
