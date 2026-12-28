@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rekod &amp; Kad Hari Lahir</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #4f46e5;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+    .kad {
+      background: #fff;
+      width: 100%;
+      max-width: 420px;
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+    h1 { margin: 0 0 6px; font-size: 22px; color: #0f172a; }
+    p { margin: 0 0 18px; color: #64748b; font-size: 14px; }
+    label { display: block; font-size: 12px; font-weight: 700; margin: 12px 0 6px; color: #334155; }
+    select, input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    button {
+      margin-top: 18px;
+      width: 100%;
+      padding: 12px;
+      border: 0;
+      border-radius: 10px;
+      background: #4f46e5;
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .ralat { color: #dc2626; font-size: 13px; margin-top: 10px; min-height: 18px; }
+    .panel { display: none; }
+  </style>
+</head>
+<body>
+  <div class="kad" id="skrinLogMasuk">
+    <h1>Rekod &amp; Kad Hari Lahir</h1>
+    <p>Pilih peranan dan masukkan kata laluan akses.</p>
+    <form id="borangLogMasuk">
+      <label for="peranan">Peranan Pengguna</label>
+      <select id="peranan">
+        <option value="admin">Pentadbir (Admin) — Akses Penuh</option>
+        <option value="user">Pengguna — Paparan</option>
+      </select>
+
+      <label for="katalaluan">Kata Laluan Akses</label>
+      <input id="katalaluan" type="password" placeholder="Masukkan kata laluan" required />
+
+      <button type="submit">Masuk ke Sistem</button>
+      <div class="ralat" id="mesejRalat"></div>
+    </form>
+  </div>
+
+  <div class="kad panel" id="skrinUtama">
+    <h1>Selamat Datang</h1>
+    <p id="infoSesi"></p>
+    <button type="button" id="btnKeluar">Log Keluar</button>
+  </div>
+
+  <script>
+    const borang = document.getElementById("borangLogMasuk");
+    const skrinLogMasuk = document.getElementById("skrinLogMasuk");
+    const skrinUtama = document.getElementById("skrinUtama");
+    const mesejRalat = document.getElementById("mesejRalat");
+    const infoSesi = document.getElementById("infoSesi");
+
+    borang.addEventListener("submit", function (e) {
+      e.preventDefault();
+      const peranan = document.getElementById("peranan").value;
+      const laluan = document.getElementById("katalaluan").value.trim();
+      const sah = (peranan === "admin" && laluan === "admin123") ||
+                  (peranan === "user" && laluan === "user123");
+
+      if (!sah) {
+        mesejRalat.textContent = "Kata laluan tidak sah.";
+        return;
+      }
+      mesejRalat.textContent = "";
+      skrinLogMasuk.style.display = "none";
+      skrinUtama.style.display = "block";
+      infoSesi.textContent = "Log masuk berjaya sebagai: " + peranan;
+    });
+
+    document.getElementById("btnKeluar").addEventListener("click", function () {
+      document.getElementById("katalaluan").value = "";
+      skrinUtama.style.display = "none";
+      skrinLogMasuk.style.display = "block";
+    });
+  </script>
+</body>
+</html>
