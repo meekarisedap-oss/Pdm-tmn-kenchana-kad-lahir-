@@ -670,7 +670,60 @@
       "sistem_komuniti_rekod_v5",
       "sistem_ahli_pengundi_data"
     ];
+const FIREBASE_CONFIG = {
+   apiKey: "AIzaSyC14p__mP41e4ggPSoQnNW2J7t35pJqsdg",
+   authDomain: "pdm-tmn-kenchan-5.firebaseapp.com",
+   projectId: "pdm-tmn-kenchan-5",
+   storageBucket: "pdm-tmn-kenchan-5.firebasestorage.app",
+   messagingSenderId: "808047385423",
+   appId: "1:808047385423:web:951492306292f8d988433a"
+ };
 
+ const KOLEKSI_REKOD = "rekod_komuniti";
+ let dbFirestore = null;
+ let sedangTerimaFirestore = false;
+
+ function mulaFirebase() {
+   if (typeof firebase === "undefined") return false;
+   if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+   dbFirestore = firebase.firestore();
+   return true;
+ }
+
+ async function segerakKeFirestore() {
+   if (!dbFirestore || sedangTerimaFirestore || ialahModAhliReadOnly()) return;
+   try {
+     for (let i = 0; i < keadaan.rekod.length; i += 400) {
+       const batch = dbFirestore.batch();
+       keadaan.rekod.slice(i, i + 400).forEach((r) => {
+         const ref = dbFirestore.collection(KOLEKSI_REKOD).doc(String(r.id));
+         batch.set(ref, { ...r, dikemasKini: new Date().toISOString() }, { merge: true });
+       });
+       await batch.commit();
+     }
+     const el = document.getElementById("statusAutoSimpan");
+     if (el) el.textContent = `Firestore: ${new Date().toLocaleTimeString("ms-MY")}`;
+   } catch (err) {
+     console.error("Ralat sync Firestore:", err);
+   }
+ }
+
+ function dengarFirestoreRealtime() {
+   if (!dbFirestore) return;
+   dbFirestore.collection(KOLEKSI_REKOD).onSnapshot((snap) => {
+     if (snap.metadata.hasPendingWrites) return;
+     const senarai = [];
+     snap.forEach((doc) => senarai.push(normalisasiRekod({ id: doc.id, ...doc.data() })));
+     if (senarai.length > 0) {
+       sedangTerimaFirestore = true;
+       keadaan.rekod = senarai;
+       simpanKeLocalStorage(true);
+       kemasKiniSemua();
+       if (keadaan.tabAktif === "kad") lukisKadUtama();
+       sedangTerimaFirestore = false;
+     }
+   }, (err) => console.error("Ralat snapshot Firestore:", err));
+ }
     const KOD_KATEGORI_SAH = ["G", "W", "Y", "P"];
     const NAMA_BULAN_MS = [
       "Januari", "Februari", "Mac", "April", "Mei", "Jun",
