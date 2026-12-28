@@ -2515,6 +2515,9 @@ const FIREBASE_CONFIG = {
         tunjukToast("Log aktiviti dibersihkan.", "info");
       });
     });
+    window.addEventListener("DOMContentLoaded", () => {
+  if (mulaFirebase()) dengarFirestoreRealtime();
+});
   </script>
 </body>
 </html>
