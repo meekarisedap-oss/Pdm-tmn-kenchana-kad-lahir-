@@ -713,11 +713,7 @@ async function segerakKeFirestore() {
     console.error("Ralat sync Firestore:", err);
   }
 }
-   if (typeof firebase === "undefined") return false;
-   if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-   dbFirestore = firebase.firestore();
-   return true;
- }
+  
 
  async function segerakKeFirestore() {
    if (!dbFirestore || sedangTerimaFirestore || ialahModAhliReadOnly()) return;
