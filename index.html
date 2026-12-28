@@ -5,104 +5,463 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rekod &amp; Kad Hari Lahir</title>
   <style>
+    :root {
+      --utama: #4f46e5;
+      --utama-gelap: #4338ca;
+      --latar: #f1f5f9;
+      --teks: #0f172a;
+      --lembut: #64748b;
+      --sempadan: #cbd5e1;
+      --putih: #ffffff;
+      --merah: #dc2626;
+      --hijau: #059669;
+    }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #4f46e5;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--latar);
+      color: var(--teks);
+      min-height: 100vh;
+    }
+    /* SKRIN LOG MASUK */
+    #skrinLogMasuk {
       min-height: 100vh;
       display: grid;
       place-items: center;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
       padding: 16px;
     }
-    .kad {
-      background: #fff;
+    .kad-login {
+      background: var(--putih);
       width: 100%;
       max-width: 420px;
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 28px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
     }
-    h1 { margin: 0 0 6px; font-size: 22px; color: #0f172a; }
-    p { margin: 0 0 18px; color: #64748b; font-size: 14px; }
+    .kad-login h1 { margin: 0 0 6px; font-size: 22px; }
+    .kad-login p { margin: 0 0 18px; color: var(--lembut); font-size: 14px; }
     label { display: block; font-size: 12px; font-weight: 700; margin: 12px 0 6px; color: #334155; }
-    select, input {
+    input, select, textarea {
       width: 100%;
-      box-sizing: border-box;
       padding: 10px 12px;
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--sempadan);
       border-radius: 10px;
       font-size: 14px;
+      font-family: inherit;
+      background: #fff;
     }
-    button {
-      margin-top: 18px;
-      width: 100%;
-      padding: 12px;
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 14px;
       border: 0;
       border-radius: 10px;
-      background: #4f46e5;
-      color: #fff;
       font-weight: 700;
-      font-size: 15px;
+      font-size: 14px;
       cursor: pointer;
     }
-    .ralat { color: #dc2626; font-size: 13px; margin-top: 10px; min-height: 18px; }
-    .panel { display: none; }
+    .btn-utama { background: var(--utama); color: #fff; }
+    .btn-utama:hover { background: var(--utama-gelap); }
+    .btn-hijau { background: var(--hijau); color: #fff; }
+    .btn-merah { background: var(--merah); color: #fff; }
+    .btn-kelabu { background: #e2e8f0; color: var(--teks); }
+    .btn-penuh { width: 100%; margin-top: 16px; padding: 12px; }
+    .ralat { color: var(--merah); font-size: 13px; margin-top: 10px; min-height: 18px; }
+
+    /* APLIKASI UTAMA */
+    #skrinUtama { display: none; }
+    header {
+      background: var(--putih);
+      border-bottom: 1px solid #e2e8f0;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .jenama { font-weight: 800; font-size: 17px; color: var(--utama); }
+    .sub-jenama { font-size: 12px; color: var(--lembut); }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 14px 20px 0;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .tab-btn {
+      padding: 9px 14px;
+      border: 1px solid #cbd5e1;
+      background: var(--putih);
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      color: #334155;
+    }
+    .tab-btn.aktif {
+      background: var(--utama);
+      color: #fff;
+      border-color: var(--utama);
+    }
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 16px 20px 40px;
+    }
+    .kad {
+      background: var(--putih);
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    }
+    .grid-stat {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-box {
+      background: var(--putih);
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--lembut); font-weight: 600; }
+    .stat-nilai { font-size: 26px; font-weight: 800; margin-top: 4px; color: var(--utama); }
+    .baris-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    .baris-tapis {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .baris-tapis > * { flex: 1 1 160px; }
+    .jadual-balut { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      white-space: nowrap;
+    }
+    th { background: #f8fafc; color: #334155; font-weight: 700; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #e0e7ff;
+      color: #3730a3;
+    }
+    .aksi-kumpulan { display: flex; gap: 6px; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    canvas {
+      width: 100%;
+      max-width: 520px;
+      height: auto;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      display: block;
+      margin: 0 auto;
+    }
+    .panel-tab { display: none; }
+    .panel-tab.aktif { display: block; }
+    .kalendar-senarai {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .item-hari-lahir {
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid var(--utama);
+      border-radius: 10px;
+      padding: 12px;
+      background: #f8fafc;
+    }
+    .kosong { color: var(--lembut); font-size: 13px; padding: 14px 0; text-align: center; }
   </style>
 </head>
 <body>
-  <div class="kad" id="skrinLogMasuk">
-    <h1>Rekod &amp; Kad Hari Lahir</h1>
-    <p>Pilih peranan dan masukkan kata laluan akses.</p>
-    <form id="borangLogMasuk">
-      <label for="peranan">Peranan Pengguna</label>
-      <select id="peranan">
-        <option value="admin">Pentadbir (Admin) — Akses Penuh</option>
-        <option value="user">Pengguna — Paparan</option>
-      </select>
 
-      <label for="katalaluan">Kata Laluan Akses</label>
-      <input id="katalaluan" type="password" placeholder="Masukkan kata laluan" required />
+  <!-- SKRIN LOG MASUK -->
+  <section id="skrinLogMasuk">
+    <div class="kad-login">
+      <h1>Rekod &amp; Kad Hari Lahir</h1>
+      <p>Sistem pengurusan ahli, kalendar hari lahir &amp; studio kad ucapan — PDM Taman Kencana.</p>
+      <form id="borangLogMasuk">
+        <label for="peranan">Peranan Pengguna</label>
+        <select id="peranan">
+          <option value="admin">Pentadbir (Admin) — Akses Penuh</option>
+          <option value="user">Pengguna — Paparan</option>
+        </select>
 
-      <button type="submit">Masuk ke Sistem</button>
-      <div class="ralat" id="mesejRalat"></div>
-    </form>
-  </div>
+        <label for="katalaluan">Kata Laluan Akses</label>
+        <input id="katalaluan" type="password" placeholder="Masukkan kata laluan (admin123 / user123)" required />
 
-  <div class="kad panel" id="skrinUtama">
-    <h1>Selamat Datang</h1>
-    <p id="infoSesi"></p>
-    <button type="button" id="btnKeluar">Log Keluar</button>
-  </div>
+        <button class="btn btn-utama btn-penuh" type="submit">Masuk ke Sistem</button>
+        <div class="ralat" id="mesejRalat"></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- APLIKASI UTAMA -->
+  <section id="skrinUtama">
+    <header>
+      <div>
+        <div class="jenama">Rekod &amp; Kad Hari Lahir</div>
+        <div class="sub-jenama" id="infoSesi">Sesi aktif</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-kelabu" type="button" id="btnLogKeluar">Log Keluar</button>
+      </div>
+    </header>
+
+    <nav>
+      <button class="tab-btn aktif" type="button" data-tab="tabAhli">Senarai Ahli</button>
+      <button class="tab-btn" type="button" data-tab="tabKalendar">Kalendar Hari Lahir</button>
+      <button class="tab-btn" type="button" data-tab="tabKad">Studio Kad Ucapan</button>
+      <button class="tab-btn" type="button" data-tab="tabSandaran">Sandaran Data</button>
+    </nav>
+
+    <main>
+      <!-- STATISTIK RINGKAS -->
+      <div class="grid-stat">
+        <div class="stat-box">
+          <div class="stat-label">Jumlah Rekod Ahli</div>
+          <div class="stat-nilai" id="statJumlah">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Hari Lahir Bulan Ini</div>
+          <div class="stat-nilai" id="statBulanIni">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Status Simpanan</div>
+          <div class="stat-nilai" style="font-size:16px; padding-top:8px;" id="statSimpan">Tersimpan</div>
+        </div>
+      </div>
+
+      <!-- TAB 1: SENARAI AHLI -->
+      <div id="tabAhli" class="panel-tab aktif">
+        <div class="kad" id="kadTambahAhli">
+          <h3 style="margin-top:0;">Tambah / Edit Rekod Ahli</h3>
+          <form id="borangAhli">
+            <input type="hidden" id="editId" />
+            <div class="baris-form">
+              <div>
+                <label for="nama">Nama Penuh</label>
+                <input id="nama" required placeholder="Contoh: Ahmad bin Ali" />
+              </div>
+              <div>
+                <label for="noIc">No. KP (12 digit)</label>
+                <input id="noIc" placeholder="Contoh: 850101015555" />
+              </div>
+              <div>
+                <label for="telefon">No. Telefon (WhatsApp)</label>
+                <input id="telefon" placeholder="Contoh: 60123456789" />
+              </div>
+              <div>
+                <label for="tarikhLahir">Tarikh Lahir</label>
+                <input id="tarikhLahir" type="date" required />
+              </div>
+              <div>
+                <label for="cawangan">Cawangan / PDM</label>
+                <input id="cawangan" placeholder="PDM Taman Kencana" value="PDM Taman Kencana" />
+              </div>
+              <div>
+                <label for="kategori">Kategori</label>
+                <select id="kategori">
+                  <option value="C">C</option>
+                  <option value="U">U</option>
+                  <option value="W">W</option>
+                  <option value="P">P</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-utama" type="submit" id="btnSimpanAhli">Simpan Rekod</button>
+              <button class="btn btn-kelabu" type="button" id="btnBatalEdit" style="display:none;">Batal Edit</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="kad">
+          <div class="baris-tapis">
+            <input id="cariAhli" placeholder="Cari nama, No. KP, atau cawangan..." />
+            <select id="tapisBulan">
+              <option value="">Semua Bulan Lahir</option>
+            </select>
+            <select id="tapisKategori">
+              <option value="">Semua Kategori</option>
+              <option value="C">C</option>
+              <option value="U">U</option>
+              <option value="W">W</option>
+              <option value="P">P</option>
+            </select>
+          </div>
+          <div class="jadual-balut">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama</th>
+                  <th>No. KP</th>
+                  <th>Tarikh Lahir</th>
+                  <th>Telefon</th>
+                  <th>Cawangan</th>
+                  <th>Kat.</th>
+                  <th>Tindakan</th>
+                </tr>
+              </thead>
+              <tbody id="badanJadual"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: KALENDAR HARI LAHIR -->
+      <div id="tabKalendar" class="panel-tab">
+        <div class="kad">
+          <h3 style="margin-top:0;">Kalendar Hari Lahir</h3>
+          <div class="baris-tapis">
+            <div>
+              <label for="kalTahun">Tahun</label>
+              <select id="kalTahun"></select>
+            </div>
+            <div>
+              <label for="kalBulan">Bulan</label>
+              <select id="kalBulan"></select>
+            </div>
+          </div>
+          <div class="kalendar-senarai" id="senaraiKalendar"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: STUDIO KAD UCAPAN -->
+      <div id="tabKad" class="panel-tab">
+        <div class="grid-2">
+          <div class="kad">
+            <h3 style="margin-top:0;">Tetapan Kad Ucapan</h3>
+            <label for="pilihAhliKad">Pilih Ahli</label>
+            <select id="pilihAhliKad"></select>
+
+            <label for="tajukKad">Tajuk Ucapan</label>
+            <input id="tajukKad" value="Selamat Hari Lahir!" />
+
+            <label for="mesejKad">Mesej Ucapan</label>
+            <textarea id="mesejKad" rows="3">Semoga dipanjangkan umur, dimurahkan rezeki, dan diberkati selalu.</textarea>
+
+            <label for="temaKad">Tema Warna</label>
+            <select id="temaKad">
+              <option value="indigo">Biru Indigo</option>
+              <option value="emas">Emas Elegan</option>
+              <option value="hijau">Hijau Zamrud</option>
+            </select>
+
+            <div style="margin-top:16px; display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-utama" type="button" id="btnMuatTurunPng">Muat Turun PNG</button>
+              <button class="btn btn-hijau" type="button" id="btnKongsiWa">Kongsi WhatsApp</button>
+            </div>
+          </div>
+
+          <div class="kad" style="text-align:center;">
+            <h3 style="margin-top:0;">Pratonton Kad</h3>
+            <canvas id="kanvasKad" width="800" height="500"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: SANDARAN DATA -->
+      <div id="tabSandaran" class="panel-tab">
+        <div class="kad">
+          <h3 style="margin-top:0;">Sandaran &amp; Pulihkan Data (JSON)</h3>
+          <p style="font-size:13px; color:var(--lembut);">
+            Semua rekod disimpan automatik dalam pelayar ini (LocalStorage). Anda boleh muat turun salinan sandaran JSON atau import semula bila perlu.
+          </p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+            <button class="btn btn-utama" type="button" id="btnEksportJson">Eksport JSON</button>
+            <label class="btn btn-kelabu" style="margin:0;">
+              Import JSON
+              <input id="inputImportJson" type="file" accept=".json" style="display:none;" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
 
   <script>
-    const borang = document.getElementById("borangLogMasuk");
-    const skrinLogMasuk = document.getElementById("skrinLogMasuk");
-    const skrinUtama = document.getElementById("skrinUtama");
-    const mesejRalat = document.getElementById("mesejRalat");
-    const infoSesi = document.getElementById("infoSesi");
+    const KUNCI_SIMPAN = "kad_hari_lahir_rekod_v1";
+    const NAMA_BULAN = [
+      "Januari", "Februari", "Mac", "April", "Mei", "Jun",
+      "Julai", "Ogos", "September", "Oktober", "November", "Disember"
+    ];
 
-    borang.addEventListener("submit", function (e) {
-      e.preventDefault();
-      const peranan = document.getElementById("peranan").value;
-      const laluan = document.getElementById("katalaluan").value.trim();
-      const sah = (peranan === "admin" && laluan === "admin123") ||
-                  (peranan === "user" && laluan === "user123");
+    let perananSemasa = "";
+    let senaraiAhli = [];
 
-      if (!sah) {
-        mesejRalat.textContent = "Kata laluan tidak sah.";
-        return;
+    function muatData() {
+      try {
+        const mentah = localStorage.getItem(KUNCI_SIMPAN);
+        senaraiAhli = mentah ? JSON.parse(mentah) : [];
+      } catch (e) {
+        senaraiAhli = [];
       }
-      mesejRalat.textContent = "";
-      skrinLogMasuk.style.display = "none";
-      skrinUtama.style.display = "block";
-      infoSesi.textContent = "Log masuk berjaya sebagai: " + peranan;
-    });
+    }
 
-    document.getElementById("btnKeluar").addEventListener("click", function () {
-      document.getElementById("katalaluan").value = "";
-      skrinUtama.style.display = "none";
-      skrinLogMasuk.style.display = "block";
-    });
-  </script>
-</body>
-</html>
+    function simpanData() {
+      localStorage.setItem(KUNCI_SIMPAN, JSON.stringify(senaraiAhli));
+      const el = document.getElementById("statSimpan");
+      el.textContent = "Tersimpan (" + new Date().toLocaleTimeString("ms-MY") + ")";
+    }
+
+    function isiDropdownBulan() {
+      const apis = [document.getElementById("tapisBulan"), document.getElementById("kalBulan")];
+      NAMA_BULAN.forEach((nama, idx) => {
+        const o1 = new Option(nama, String(idx + 1));
+        const o2 = new Option(nama, String(idx + 1));
+        apis[0].add(o1);
+        apis[1].add(o2);
+      });
+      const kalTahun = document.getElementById("kalTahun");
+      for (let t = 2026; t <= 2035; t++) {
+        kalTahun.add(new Option(String(t), String(t)));
+      }
+      const kini = new Date();
+      document.getElementById("kalBulan").value = String(kini.getMonth() + 1);
+      kalTahun.value = String(Math.max(2026, kini.getFullYear()));
+    }
+
+    function formatTarikh(iso) {
+      if (!iso) return "-";
+      const bahagian = iso.split("-");
+      if (bahagian.length !== 3) return iso;
+      return bahagian[2] + "/" + bahagian[1] + "/" + bahagian[0];
+    }
+
+    function kemasKiniStat() {
+      const bulanKini = new Date().getMonth() +
