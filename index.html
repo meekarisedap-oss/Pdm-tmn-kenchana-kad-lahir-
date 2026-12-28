@@ -24,7 +24,6 @@
       color: var(--teks);
       min-height: 100vh;
     }
-    /* SKRIN LOG MASUK */
     #skrinLogMasuk {
       min-height: 100vh;
       display: grid;
@@ -70,9 +69,7 @@
     .btn-merah { background: var(--merah); color: #fff; }
     .btn-kelabu { background: #e2e8f0; color: var(--teks); }
     .btn-penuh { width: 100%; margin-top: 16px; padding: 12px; }
-    .ralat { color: var(--merah); font-size: 13px; margin-top: 10px; min-height: 18px; }
 
-    /* APLIKASI UTAMA */
     #skrinUtama { display: none; }
     header {
       background: var(--putih);
@@ -209,11 +206,10 @@
 </head>
 <body>
 
-  <!-- SKRIN LOG MASUK -->
   <section id="skrinLogMasuk">
     <div class="kad-login">
       <h1>Rekod &amp; Kad Hari Lahir</h1>
-      <p>Sistem pengurusan ahli, kalendar hari lahir &amp; studio kad ucapan — PDM Taman Kencana.</p>
+      <p>PDM Taman Kencana — pilih peranan dan klik Masuk ke Sistem.</p>
       <form id="borangLogMasuk">
         <label for="peranan">Peranan Pengguna</label>
         <select id="peranan">
@@ -221,16 +217,14 @@
           <option value="user">Pengguna — Paparan</option>
         </select>
 
-        <label for="katalaluan">Kata Laluan Akses</label>
-        <input id="katalaluan" type="password" placeholder="Masukkan kata laluan (admin123 / user123)" required />
+        <label for="katalaluan">Kod Akses (Pilihan)</label>
+        <input id="katalaluan" type="text" autocomplete="off" placeholder="Boleh kosongkan atau taip kod" />
 
         <button class="btn btn-utama btn-penuh" type="submit">Masuk ke Sistem</button>
-        <div class="ralat" id="mesejRalat"></div>
       </form>
     </div>
   </section>
 
-  <!-- APLIKASI UTAMA -->
   <section id="skrinUtama">
     <header>
       <div>
@@ -250,7 +244,6 @@
     </nav>
 
     <main>
-      <!-- STATISTIK RINGKAS -->
       <div class="grid-stat">
         <div class="stat-box">
           <div class="stat-label">Jumlah Rekod Ahli</div>
@@ -266,7 +259,6 @@
         </div>
       </div>
 
-      <!-- TAB 1: SENARAI AHLI -->
       <div id="tabAhli" class="panel-tab aktif">
         <div class="kad" id="kadTambahAhli">
           <h3 style="margin-top:0;">Tambah / Edit Rekod Ahli</h3>
@@ -343,7 +335,6 @@
         </div>
       </div>
 
-      <!-- TAB 2: KALENDAR HARI LAHIR -->
       <div id="tabKalendar" class="panel-tab">
         <div class="kad">
           <h3 style="margin-top:0;">Kalendar Hari Lahir</h3>
@@ -361,7 +352,6 @@
         </div>
       </div>
 
-      <!-- TAB 3: STUDIO KAD UCAPAN -->
       <div id="tabKad" class="panel-tab">
         <div class="grid-2">
           <div class="kad">
@@ -395,7 +385,6 @@
         </div>
       </div>
 
-      <!-- TAB 4: SANDARAN DATA -->
       <div id="tabSandaran" class="panel-tab">
         <div class="kad">
           <h3 style="margin-top:0;">Sandaran &amp; Pulihkan Data (JSON)</h3>
@@ -421,7 +410,7 @@
       "Julai", "Ogos", "September", "Oktober", "November", "Disember"
     ];
 
-    let perananSemasa = "";
+    let perananSemasa = "admin";
     let senaraiAhli = [];
 
     function muatData() {
@@ -442,10 +431,8 @@
     function isiDropdownBulan() {
       const apis = [document.getElementById("tapisBulan"), document.getElementById("kalBulan")];
       NAMA_BULAN.forEach((nama, idx) => {
-        const o1 = new Option(nama, String(idx + 1));
-        const o2 = new Option(nama, String(idx + 1));
-        apis[0].add(o1);
-        apis[1].add(o2);
+        apis[0].add(new Option(nama, String(idx + 1)));
+        apis[1].add(new Option(nama, String(idx + 1)));
       });
       const kalTahun = document.getElementById("kalTahun");
       for (let t = 2026; t <= 2035; t++) {
@@ -464,4 +451,306 @@
     }
 
     function kemasKiniStat() {
-      const bulanKini = new Date().getMonth() +
+      const bulanKini = new Date().getMonth() + 1;
+      const bilBulanIni = senaraiAhli.filter((a) => {
+        if (!a.tarikhLahir) return false;
+        return parseInt(a.tarikhLahir.split("-")[1], 10) === bulanKini;
+      }).length;
+      document.getElementById("statJumlah").textContent = senaraiAhli.length;
+      document.getElementById("statBulanIni").textContent = bilBulanIni;
+    }
+
+    function paparJadual() {
+      const carian = document.getElementById("cariAhli").value.trim().toLowerCase();
+      const bulan = document.getElementById("tapisBulan").value;
+      const kat = document.getElementById("tapisKategori").value;
+      const badan = document.getElementById("badanJadual");
+      badan.innerHTML = "";
+
+      const ditapis = senaraiAhli.filter((a) => {
+        const padanCari = !carian ||
+          (a.nama || "").toLowerCase().includes(carian) ||
+          (a.noIc || "").toLowerCase().includes(carian) ||
+          (a.cawangan || "").toLowerCase().includes(carian);
+        const padanBulan = !bulan || (a.tarikhLahir && parseInt(a.tarikhLahir.split("-")[1], 10) === parseInt(bulan, 10));
+        const padanKat = !kat || a.kategori === kat;
+        return padanCari && padanBulan && padanKat;
+      });
+
+      if (ditapis.length === 0) {
+        badan.innerHTML = '<tr><td colspan="7" class="kosong">Tiada rekod dijumpai.</td></tr>';
+        return;
+      }
+
+      ditapis.forEach((a) => {
+        const tr = document.createElement("tr");
+        const btnAksi = perananSemasa === "admin"
+          ? `<div class="aksi-kumpulan">
+               <button class="btn btn-kelabu" type="button" onclick="editAhli('${a.id}')">Edit</button>
+               <button class="btn btn-merah" type="button" onclick="padamAhli('${a.id}')">Padam</button>
+             </div>`
+          : `<button class="btn btn-kelabu" type="button" onclick="bukaKadUntuk('${a.id}')">Kad</button>`;
+
+        tr.innerHTML = `
+          <td><strong>${a.nama}</strong></td>
+          <td>${a.noIc || "-"}</td>
+          <td>${formatTarikh(a.tarikhLahir)}</td>
+          <td>${a.telefon || "-"}</td>
+          <td>${a.cawangan || "-"}</td>
+          <td><span class="badge">${a.kategori || "-"}</span></td>
+          <td>${btnAksi}</td>
+        `;
+        badan.appendChild(tr);
+      });
+    }
+
+    function paparKalendar() {
+      const bulan = parseInt(document.getElementById("kalBulan").value, 10);
+      const tahun = parseInt(document.getElementById("kalTahun").value, 10);
+      const bekas = document.getElementById("senaraiKalendar");
+      bekas.innerHTML = "";
+
+      const senarai = senaraiAhli
+        .filter((a) => a.tarikhLahir && parseInt(a.tarikhLahir.split("-")[1], 10) === bulan)
+        .sort((x, y) => parseInt(x.tarikhLahir.split("-")[2], 10) - parseInt(y.tarikhLahir.split("-")[2], 10));
+
+      if (senarai.length === 0) {
+        bekas.innerHTML = `<div class="kosong">Tiada hari lahir pada ${NAMA_BULAN[bulan - 1]} ${tahun}.</div>`;
+        return;
+      }
+
+      senarai.forEach((a) => {
+        const bahagian = a.tarikhLahir.split("-");
+        const umur = tahun - parseInt(bahagian[0], 10);
+        const div = document.createElement("div");
+        div.className = "item-hari-lahir";
+        div.innerHTML = `
+          <div style="font-size:12px; color:var(--lembut); font-weight:700;">${bahagian[2]} ${NAMA_BULAN[bulan - 1]}</div>
+          <div style="font-size:15px; font-weight:800; margin:4px 0;">${a.nama}</div>
+          <div style="font-size:12px; margin-bottom:8px;">${a.cawangan || "-"} • Umur ${umur > 0 ? umur : "-"} thn</div>
+          <button class="btn btn-utama" type="button" onclick="bukaKadUntuk('${a.id}')">Buka Kad Ucapan</button>
+        `;
+        bekas.appendChild(div);
+      });
+    }
+
+    function isiPilihanKad() {
+      const pilih = document.getElementById("pilihAhliKad");
+      const lama = pilih.value;
+      pilih.innerHTML = "";
+      if (senaraiAhli.length === 0) {
+        pilih.add(new Option("Contoh: Ahmad bin Ali", ""));
+        return;
+      }
+      senaraiAhli.forEach((a) => {
+        pilih.add(new Option(`${a.nama} (${formatTarikh(a.tarikhLahir)})`, a.id));
+      });
+      if (lama) pilih.value = lama;
+    }
+
+    function lukisKad() {
+      const kanvas = document.getElementById("kanvasKad");
+      const ctx = kanvas.getContext("2d");
+      const id = document.getElementById("pilihAhliKad").value;
+      const ahli = senaraiAhli.find((a) => a.id === id) || { nama: "Ahmad bin Ali", cawangan: "PDM Taman Kencana" };
+      const tajuk = document.getElementById("tajukKad").value || "Selamat Hari Lahir!";
+      const mesej = document.getElementById("mesejKad").value || "";
+      const tema = document.getElementById("temaKad").value;
+
+      const palet = {
+        indigo: ["#312e81", "#6366f1", "#fbbf24"],
+        emas: ["#1c1917", "#44403c", "#f59e0b"],
+        hijau: ["#064e3b", "#10b981", "#fde047"]
+      }[tema] || ["#312e81", "#6366f1", "#fbbf24"];
+
+      const grad = ctx.createLinearGradient(0, 0, kanvas.width, kanvas.height);
+      grad.addColorStop(0, palet[0]);
+      grad.addColorStop(1, palet[1]);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, kanvas.width, kanvas.height);
+
+      ctx.strokeStyle = palet[2];
+      ctx.lineWidth = 8;
+      ctx.strokeRect(24, 24, kanvas.width - 48, kanvas.height - 48);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = palet[2];
+      ctx.font = "bold 28px system-ui, sans-serif";
+      ctx.fillText(tajuk.toUpperCase(), kanvas.width / 2, 130);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 44px system-ui, sans-serif";
+      ctx.fillText(ahli.nama, kanvas.width / 2, 225);
+
+      ctx.font = "22px system-ui, sans-serif";
+      const baris = mesej.match(/.{1,42}(\s|$)/g) || [mesej];
+      baris.slice(0, 3).forEach((b, i) => {
+        ctx.fillText(b.trim(), kanvas.width / 2, 290 + i * 34);
+      });
+
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.font = "bold 20px system-ui, sans-serif";
+      ctx.fillText(ahli.cawangan || "PDM Taman Kencana", kanvas.width / 2, 430);
+    }
+
+    function kemasKiniSemua() {
+      kemasKiniStat();
+      paparJadual();
+      paparKalendar();
+      isiPilihanKad();
+      lukisKad();
+    }
+
+    window.editAhli = function (id) {
+      const a = senaraiAhli.find((x) => x.id === id);
+      if (!a) return;
+      document.getElementById("editId").value = a.id;
+      document.getElementById("nama").value = a.nama || "";
+      document.getElementById("noIc").value = a.noIc || "";
+      document.getElementById("telefon").value = a.telefon || "";
+      document.getElementById("tarikhLahir").value = a.tarikhLahir || "";
+      document.getElementById("cawangan").value = a.cawangan || "";
+      document.getElementById("kategori").value = a.kategori || "C";
+      document.getElementById("btnSimpanAhli").textContent = "Kemaskini Rekod";
+      document.getElementById("btnBatalEdit").style.display = "inline-flex";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.padamAhli = function (id) {
+      if (!confirm("Padam rekod ini?")) return;
+      senaraiAhli = senaraiAhli.filter((x) => x.id !== id);
+      simpanData();
+      kemasKiniSemua();
+    };
+
+    window.bukaKadUntuk = function (id) {
+      aktifkanTab("tabKad");
+      document.getElementById("pilihAhliKad").value = id;
+      lukisKad();
+    };
+
+    function aktifkanTab(idTab) {
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("aktif", b.dataset.tab === idTab);
+      });
+      document.querySelectorAll(".panel-tab").forEach((p) => {
+        p.classList.toggle("aktif", p.id === idTab);
+      });
+      if (idTab === "tabKad") lukisKad();
+    }
+
+    document.getElementById("borangLogMasuk").addEventListener("submit", (e) => {
+      e.preventDefault();
+      perananSemasa = document.getElementById("peranan").value;
+      document.getElementById("skrinLogMasuk").style.display = "none";
+      document.getElementById("skrinUtama").style.display = "block";
+      document.getElementById("infoSesi").textContent = "Log masuk sebagai: " + (perananSemasa === "admin" ? "Pentadbir (Admin)" : "Pengguna (Paparan)");
+      document.getElementById("kadTambahAhli").style.display = perananSemasa === "admin" ? "block" : "none";
+      kemasKiniSemua();
+    });
+
+    document.getElementById("btnLogKeluar").addEventListener("click", () => {
+      document.getElementById("katalaluan").value = "";
+      document.getElementById("skrinUtama").style.display = "none";
+      document.getElementById("skrinLogMasuk").style.display = "grid";
+    });
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => aktifkanTab(btn.dataset.tab));
+    });
+
+    document.getElementById("borangAhli").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("editId").value;
+      const rekod = {
+        id: editId || String(Date.now()),
+        nama: document.getElementById("nama").value.trim(),
+        noIc: document.getElementById("noIc").value.trim(),
+        telefon: document.getElementById("telefon").value.trim(),
+        tarikhLahir: document.getElementById("tarikhLahir").value,
+        cawangan: document.getElementById("cawangan").value.trim(),
+        kategori: document.getElementById("kategori").value
+      };
+      if (editId) {
+        const idx = senaraiAhli.findIndex((x) => x.id === editId);
+        if (idx > -1) senaraiAhli[idx] = rekod;
+      } else {
+        senaraiAhli.unshift(rekod);
+      }
+      e.target.reset();
+      document.getElementById("editId").value = "";
+      document.getElementById("cawangan").value = "PDM Taman Kencana";
+      document.getElementById("btnSimpanAhli").textContent = "Simpan Rekod";
+      document.getElementById("btnBatalEdit").style.display = "none";
+      simpanData();
+      kemasKiniSemua();
+    });
+
+    document.getElementById("btnBatalEdit").addEventListener("click", () => {
+      document.getElementById("borangAhli").reset();
+      document.getElementById("editId").value = "";
+      document.getElementById("btnSimpanAhli").textContent = "Simpan Rekod";
+      document.getElementById("btnBatalEdit").style.display = "none";
+    });
+
+    ["cariAhli", "tapisBulan", "tapisKategori"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", paparJadual);
+    });
+    ["kalTahun", "kalBulan"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", paparKalendar);
+    });
+    ["pilihAhliKad", "tajukKad", "mesejKad", "temaKad"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", lukisKad);
+    });
+
+    document.getElementById("btnMuatTurunPng").addEventListener("click", () => {
+      const pautan = document.createElement("a");
+      pautan.download = "kad-hari-lahir.png";
+      pautan.href = document.getElementById("kanvasKad").toDataURL("image/png");
+      pautan.click();
+    });
+
+    document.getElementById("btnKongsiWa").addEventListener("click", () => {
+      const id = document.getElementById("pilihAhliKad").value;
+      const ahli = senaraiAhli.find((a) => a.id === id);
+      const teks = `${document.getElementById("tajukKad").value}\n\n${ahli ? ahli.nama : ""}\n${document.getElementById("mesejKad").value}`;
+      const no = ahli && ahli.telefon ? ahli.telefon.replace(/\D/g, "") : "";
+      const url = no
+        ? `https://wa.me/${no}?text=${encodeURIComponent(teks)}`
+        : `https://wa.me/?text=${encodeURIComponent(teks)}`;
+      window.open(url, "_blank");
+    });
+
+    document.getElementById("btnEksportJson").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(senaraiAhli, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "sandaran-kad-hari-lahir.json";
+      a.click();
+    });
+
+    document.getElementById("inputImportJson").addEventListener("change", (e) => {
+      const fail = e.target.files[0];
+      if (!fail) return;
+      const pembaca = new FileReader();
+      pembaca.onload = () => {
+        try {
+          const data = JSON.parse(pembaca.result);
+          if (Array.isArray(data)) {
+            senaraiAhli = data;
+            simpanData();
+            kemasKiniSemua();
+            alert("Import berjaya: " + data.length + " rekod dimuatkan.");
+          }
+        } catch (err) {
+          alert("Fail JSON tidak sah.");
+        }
+      };
+      pembaca.readAsText(fail);
+    });
+
+    muatData();
+    isiDropdownBulan();
+  </script>
+</body>
+</html>
